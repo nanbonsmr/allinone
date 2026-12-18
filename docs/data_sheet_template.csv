@@ -1,0 +1,15 @@
+experiment,trial,shape_preset,twist_deg,taper_pct,rounding,groove,wind_speed_ms,wind_dir_deg,tower_mass_g,ballast_g,damper_state,pendulum_length_cm,damping_fluid,measured_drag_n,measured_tip_sway_mm,measured_v_fail_ms,measured_decay_20_s,notes
+Exp1,1,Plain prism,0,100,0,false,6.0,0,120,200,locked,0,none,,,,,Baseline prism
+Exp1,2,Plain prism,0,100,0,false,6.0,0,120,200,locked,0,none,,,,,
+Exp1,3,Plain prism,0,100,0,false,6.0,0,120,200,locked,0,none,,,,,
+Exp1,1,Taper only,0,55,0,false,6.0,0,120,200,locked,0,none,,,,,
+Exp1,1,Twist only,120,100,0.6,false,6.0,0,120,200,locked,0,none,,,,,
+Exp1,1,Shanghai Tower,120,55,0.6,true,6.0,0,120,200,locked,0,none,,,,,
+Exp6,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,locked,0.99,oil,,,,,1 cm push decay test
+Exp6,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.99,oil,,,,,1 cm push decay test
+Exp7,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.50,oil,,,,,Detuned short
+Exp7,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.99,oil,,,,,Tuned
+Exp7,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,1.60,oil,,,,,Detuned long
+Exp8,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.99,none,,,,,Air only
+Exp8,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.99,oil,,,,,Vegetable oil
+Exp8,1,Shanghai Tower,120,55,0.6,true,0,0,120,200,free,0.99,syrup,,,,,Corn syrup

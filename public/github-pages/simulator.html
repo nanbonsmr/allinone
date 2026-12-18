@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Twist &amp; Damper Tower — Standalone Simulator</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; overflow: hidden; background: #0b1322; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+      #hud { position: fixed; top: 12px; left: 12px; background: rgba(15,23,42,0.9); border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; font-size: 12px; max-width: 280px; z-index: 10; }
+      #hud h1 { margin: 0 0 4px; font-size: 15px; }
+      #dock { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; max-width: 96vw; z-index: 10; font-size: 12px; }
+      label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+      button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+      button.primary { background: #d97706; border-color: #f59e0b; }
+      #badge { font-family: ui-monospace, monospace; font-weight: 700; color: #34d399; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="hud">
+      <h1>Twist &amp; Damper Tower</h1>
+      <div id="stats">F_D: 0.000 N · <span id="badge">STABLE</span></div>
+      <div style="color:#94a3b8;font-size:11px;margin-top:4px">Drag to orbit · Scroll to zoom · Single-file Three.js r0.170</div>
+    </div>
+    <div id="dock">
+      <label>Wind <input id="wind" type="range" min="0" max="15" step="0.5" value="6" /><span id="windVal">6.0 m/s</span></label>
+      <label>Twist <input id="twist" type="range" min="0" max="180" step="10" value="120" /><span id="twistVal">120°</span></label>
+      <label>Taper <input id="taper" type="range" min="40" max="100" step="5" value="55" /><span id="taperVal">55%</span></label>
+      <button id="cutaway">Cutaway</button>
+      <button id="night">Night</button>
+      <button id="push" class="primary">Push 1 cm</button>
+      <button id="stl">Export STL (215 mm)</button>
+    </div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#c8ddf0');
+      const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.2, 400);
+      camera.position.set(24, 15, 30);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 9.5, 0);
+      controls.update();
+
+      const hemi = new THREE.HemisphereLight(0xdceeff, 0x475569, 0.9);
+      const sun = new THREE.DirectionalLight(0xfff4dc, 2.0);
+      sun.position.set(30, 45, 25);
+      scene.add(hemi, sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(35, 35, 0.5, 48),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 })
+      );
+      ground.position.y = -0.25;
+      scene.add(ground);
+
+      let towerGroup = new THREE.Group();
+      let damperPivot = new THREE.Group();
+      let outerGlass, cutaway = false, night = false, windMs = 6, twistDeg = 120, taperPct = 55;
+      scene.add(towerGroup);
+
+      function buildOutline(rounding = 0.6, groove = true, n = 48) {
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const th = (i / n) * Math.PI * 2;
+          const sec = ((th % (Math.PI * 2 / 3)) + Math.PI * 2 / 3) % (Math.PI * 2 / 3) - Math.PI / 3;
+          let r = 0.5 / Math.max(0.5, Math.cos(sec));
+          r = (1 - rounding * 0.5) * Math.min(0.95, r) + (rounding * 0.5) * (0.83 * (1 + 0.14 * rounding * Math.cos(3 * th)));
+          if (groove) {
+            let d = th > Math.PI ? th - Math.PI * 2 : th;
+            if (Math.abs(d) < 0.24) r -= 0.22 * (1 - Math.pow(Math.abs(d) / 0.24, 1.35));
+          }
+          pts.push([r * Math.cos(th), r * Math.sin(th)]);
+        }
+        return pts;
+      }
+
+      function rebuild() {
+        towerGroup.clear();
+        const H = 21.5, uS = 2.4;
+        const podium = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.2, 4.4, H * 0.03, 32),
+          new THREE.MeshStandardMaterial({ color: 0x9c6b45, metalness: 0.55, roughness: 0.35 })
+        );
+        podium.position.y = H * 0.015;
+        towerGroup.add(podium);
+
+        const outline = buildOutline(0.6, true, 48);
+        const steps = 32, pos = [], idx = [], rc = outline.length;
+        for (let iy = 0; iy <= steps; iy++) {
+          const u = iy / steps, y = H * 0.03 + u * H * 0.9;
+          const sc = 1 - (1 - taperPct / 100) * (0.25 * u + 0.75 * Math.pow(u, 2.1));
+          const tw = (twistDeg * Math.PI / 180) * u;
+          for (let ix = 0; ix < rc; ix++) {
+            const [px, pz] = outline[ix];
+            pos.push((px * Math.cos(tw) - pz * Math.sin(tw)) * uS * sc, y, (px * Math.sin(tw) + pz * Math.cos(tw)) * uS * sc);
+          }
+        }
+        for (let iy = 0; iy < steps; iy++) {
+          for (let ix = 0; ix < rc; ix++) {
+            const nx = (ix + 1) % rc, a = iy * rc + ix, b = iy * rc + nx, c = (iy + 1) * rc + nx, d = (iy + 1) * rc + ix;
+            idx.push(a, d, b, b, d, c);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+
+        outerGlass = new THREE.Mesh(
+          geo,
+          new THREE.MeshPhysicalMaterial({ color: 0x9ec4de, metalness: 0.2, roughness: 0.15, transparent: true, opacity: cutaway ? 0.35 : 0.65, depthWrite: false })
+        );
+        towerGroup.add(outerGlass);
+
+        const inner = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.1, 1.6, H * 0.8, 24),
+          new THREE.MeshStandardMaterial({ color: 0x3b5870, roughness: 0.5 })
+        );
+        inner.position.y = H * 0.43;
+        towerGroup.add(inner);
+
+        damperPivot = new THREE.Group();
+        damperPivot.position.y = H * 0.86;
+        const sphere = new THREE.Mesh(
+          new THREE.SphereGeometry(0.62, 20, 16),
+          new THREE.MeshStandardMaterial({ color: 0xe6b422, metalness: 0.92, roughness: 0.18 })
+        );
+        sphere.position.y = -1.1;
+        damperPivot.add(sphere);
+        towerGroup.add(damperPivot);
+        updateStats();
+      }
+
+      function updateStats() {
+        const cd = 1.3 - 0.4 * 0.6 - 0.05;
+        const A = 0.0072 * (taperPct / 55) ** 0.35;
+        const fd = 0.5 * 1.225 * cd * A * windMs * windMs;
+        const m = 0.32, L = 0.044, hcp = 0.095;
+        const sf = (m * 9.81 * L) / Math.max(1e-6, fd * hcp);
+        const badge = document.getElementById('badge');
+        badge.textContent = sf < 1 ? 'TIPPING' : sf < 1.5 ? 'WARNING' : 'STABLE';
+        badge.style.color = sf < 1 ? '#fb7185' : sf < 1.5 ? '#fbbf24' : '#34d399';
+        document.getElementById('stats').innerHTML = `F_D: ${fd.toFixed(3)} N · SF ${sf.toFixed(2)}× · ` + badge.outerHTML;
+      }
+
+      let x = 0, vx = 0, y = 0, vy = 0;
+      const animate = () => {
+        requestAnimationFrame(animate);
+        const dt = 0.016, wb = 2 * Math.PI * 1.4, wp = wb;
+        const ax = -wb * wb * x - 0.08 * wb * vx + 0.08 * (wp * wp * (y - x) + 0.25 * wp * (vy - vx)) + windMs * 0.03;
+        const ay = -(wp * wp * (y - x) + 0.25 * wp * (vy - vx));
+        vx += ax * dt; x += vx * dt;
+        vy += ay * dt; y += vy * dt;
+        towerGroup.rotation.z = -x * 0.18;
+        damperPivot.rotation.z = (y - x) * 1.6;
+        renderer.render(scene, camera);
+      };
+
+      document.getElementById('wind').oninput = (e) => { windMs = +e.target.value; document.getElementById('windVal').textContent = windMs.toFixed(1) + ' m/s'; updateStats(); };
+      document.getElementById('twist').oninput = (e) => { twistDeg = +e.target.value; document.getElementById('twistVal').textContent = twistDeg + '°'; rebuild(); };
+      document.getElementById('taper').oninput = (e) => { taperPct = +e.target.value; document.getElementById('taperVal').textContent = taperPct + '%'; rebuild(); };
+      document.getElementById('cutaway').onclick = () => { cutaway = !cutaway; rebuild(); };
+      document.getElementById('night').onclick = () => {
+        night = !night;
+        scene.background = new THREE.Color(night ? '#060c18' : '#c8ddf0');
+        hemi.intensity = night ? 0.25 : 0.9;
+        sun.intensity = night ? 0.35 : 2.0;
+      };
+      document.getElementById('push').onclick = () => { x = 0.65; vx = 0; y = 0; vy = 0; };
+      document.getElementById('stl').onclick = () => {
+        const exp = new STLExporter();
+        const cloned = towerGroup.clone();
+        cloned.scale.setScalar(10);
+        cloned.rotation.x = Math.PI / 2;
+        const dv = exp.parse(cloned, { binary: true });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([dv], { type: 'application/octet-stream' }));
+        a.download = 'twist_damper_tower_215mm.stl';
+        a.click();
+      };
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+
+      rebuild();
+      animate();
+    </script>
+  </body>
+</html>

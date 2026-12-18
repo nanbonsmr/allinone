@@ -1,0 +1,6 @@
+{
+  "name": "Twist & Damper Tower",
+  "description": "Interactive 3D wind-and-earthquake physics simulator recreating the Shanghai Tower with a golden tuned mass damper, printable 215 mm STL/GLB models, and SIT Physics 1 experiment docs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
