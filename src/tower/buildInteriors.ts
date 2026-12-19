@@ -194,22 +194,22 @@ export function buildTowerInteriors(
 
   // Shared high-craft interior PBR materials (roughness contrast >= 0.25 across adjacent parts)
   const slabMat = new THREE.MeshStandardMaterial({
-    color: 0xdbeafe,
-    roughness: 0.45,
-    metalness: 0.22,
+    color: 0x334863,
+    roughness: 0.42,
+    metalness: 0.30,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.72,
   });
   const partitionGlassMat = trackFade(
     new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd,
+      color: 0x1e3a5f,
       roughness: 0.12,
-      metalness: 0.08,
-      clearcoat: 0.9,
+      metalness: 0.16,
+      clearcoat: 0.95,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
-    0.42
+    0.46
   );
   const woodMat = trackFade(
     new THREE.MeshStandardMaterial({ color: 0xa47148, roughness: 0.68, metalness: 0.04 }),

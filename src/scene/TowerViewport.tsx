@@ -272,15 +272,15 @@ export const TowerViewport = forwardRef<TowerViewportHandle, TowerViewportProps>
       const shadowDiscTex = createContactShadowTexture();
 
       const outerGlassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
+        color: 0xdbeafe,
         map: facadeTex.colorTex,
         roughnessMap: facadeTex.roughTex,
-        metalness: 0.22,
-        roughness: 0.22,
+        metalness: 0.44,
+        roughness: 0.14,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.78,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        clearcoatRoughness: 0.05,
         depthWrite: false,
       });
 
@@ -601,9 +601,9 @@ export const TowerViewport = forwardRef<TowerViewportHandle, TowerViewportProps>
         // Auto-fade outer glass, inner shell & core smoothly when zooming close so ALL interior sections display in crisp detail
         const camDist = camera.position.distanceTo(controls.target);
         const closeFactor = THREE.MathUtils.clamp((camDist - SCENE_HEIGHT * 0.22) / (SCENE_HEIGHT * 0.50), 0, 1);
-        const baseGlassOpacity = isNight ? 0.50 : 0.68;
+        const baseGlassOpacity = isNight ? 0.66 : 0.78;
         const targetGlassOpacity = p.toggles.cutaway
-          ? Math.min(0.18, THREE.MathUtils.lerp(0.08, 0.24, closeFactor))
+          ? Math.min(0.20, THREE.MathUtils.lerp(0.08, 0.26, closeFactor))
           : THREE.MathUtils.lerp(0.09, baseGlassOpacity, closeFactor);
         const targetInnerOpacity = p.toggles.cutaway
           ? Math.min(0.18, THREE.MathUtils.lerp(0.06, 0.24, closeFactor))
@@ -613,7 +613,7 @@ export const TowerViewport = forwardRef<TowerViewportHandle, TowerViewportProps>
           : THREE.MathUtils.lerp(0.16, 0.85, closeFactor);
         const detailReveal = p.toggles.cutaway ? 1.0 : THREE.MathUtils.lerp(1.0, 0.25, closeFactor);
 
-        scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity, isNight ? 0.14 : 0.92, dampRate, rawDt);
+        scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity, isNight ? 0.28 : 1.05, dampRate, rawDt);
         outerGlassMat.opacity = THREE.MathUtils.damp(outerGlassMat.opacity, targetGlassOpacity, dampRate, rawDt);
         innerCoreMat.opacity = THREE.MathUtils.damp(innerCoreMat.opacity, targetInnerOpacity, dampRate, rawDt);
         if (mainTower?.root.userData?.towerGlassMat) {
@@ -659,7 +659,7 @@ export const TowerViewport = forwardRef<TowerViewportHandle, TowerViewportProps>
         renderer.toneMappingExposure = THREE.MathUtils.damp(renderer.toneMappingExposure, isNight ? 0.62 : 1.08, dampRate, rawDt);
         hemiLight.intensity = THREE.MathUtils.damp(hemiLight.intensity, isNight ? 0.12 : 0.85, dampRate, rawDt);
         keyLight.intensity = THREE.MathUtils.damp(keyLight.intensity, isNight ? 0.16 : 2.2, dampRate, rawDt);
-        rimLight.intensity = THREE.MathUtils.damp(rimLight.intensity, isNight ? 0.12 : 0.75, dampRate, rawDt);
+        rimLight.intensity = THREE.MathUtils.damp(rimLight.intensity, isNight ? 0.34 : 0.95, dampRate, rawDt);
         innerCoreMat.emissiveIntensity = THREE.MathUtils.damp(innerCoreMat.emissiveIntensity, isNight ? 0.28 : 0.06, dampRate, rawDt);
         metalTrimMat.emissiveIntensity = THREE.MathUtils.damp(metalTrimMat.emissiveIntensity, isNight ? 0.12 : 0.0, dampRate, rawDt);
         goldMat.emissiveIntensity = THREE.MathUtils.damp(goldMat.emissiveIntensity, isNight ? 0.16 : 0.04, dampRate, rawDt);

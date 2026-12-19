@@ -13,47 +13,47 @@ export function createFacadeTextures(maxAnisotropy: number) {
   colorCanvas.height = h;
   const ctx = colorCanvas.getContext('2d')!;
 
-  // Deep glacier pearl-teal gradient so the twisting lobes slice cleanly against the sky all the way to the crown
+  // Deep blue-black obsidian-sapphire glass gradient for a sleek, reflective modern curtain wall
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#6c9eb8');
-  grad.addColorStop(0.42, '#92bdd2');
-  grad.addColorStop(1, '#58859e');
+  grad.addColorStop(0, '#091529');
+  grad.addColorStop(0.42, '#102442');
+  grad.addColorStop(1, '#050c18');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Alternating glass panel reflectivity for strong spiral surface reading
+  // Subtle alternating glass panel reflectivity between ink-black and midnight-sapphire sheen
   for (let row = 0; row < 32; row++) {
     for (let col = 0; col < 16; col++) {
       const shade = ((row * 17 + col * 31) % 7) * 5 - 15;
-      ctx.fillStyle = shade > 0 ? `rgba(255,255,255,${shade / 255})` : `rgba(12,38,68,${-shade / 255})`;
+      ctx.fillStyle = shade > 0 ? `rgba(72,126,188,${(shade / 255) * 1.45})` : `rgba(2,6,14,${(-shade / 255) * 1.8})`;
       ctx.fillRect(col * 32, row * 16, 32, 16);
     }
   }
 
-  // Subtle horizontal metallic sheen gradient across each lobe to accentuate 3D twist curvature
+  // Glossy specular sheen gradient across each lobe to accentuate 3D helical twist in dark glass
   const lobeGrad = ctx.createLinearGradient(0, 0, w, 0);
-  lobeGrad.addColorStop(0, 'rgba(20, 48, 76, 0.22)');
-  lobeGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.14)');
-  lobeGrad.addColorStop(0.55, 'rgba(18, 44, 70, 0.18)');
-  lobeGrad.addColorStop(0.82, 'rgba(255, 255, 255, 0.18)');
-  lobeGrad.addColorStop(1, 'rgba(20, 48, 76, 0.22)');
+  lobeGrad.addColorStop(0, 'rgba(2, 7, 16, 0.42)');
+  lobeGrad.addColorStop(0.28, 'rgba(92, 146, 206, 0.24)');
+  lobeGrad.addColorStop(0.55, 'rgba(3, 8, 18, 0.34)');
+  lobeGrad.addColorStop(0.82, 'rgba(110, 165, 224, 0.28)');
+  lobeGrad.addColorStop(1, 'rgba(2, 7, 16, 0.42)');
   ctx.fillStyle = lobeGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Crisp horizontal silver aluminium floor-line bands
-  ctx.fillStyle = 'rgba(235, 245, 255, 0.88)';
+  // Ultra-fine smoked blue-slate horizontal floor-line seams (no bright silver bands)
+  ctx.fillStyle = 'rgba(46, 82, 126, 0.50)';
   for (let row = 0; row < 32; row++) {
-    ctx.fillRect(0, row * 16, w, row % 4 === 0 ? 3 : 2);
+    ctx.fillRect(0, row * 16, w, row % 4 === 0 ? 2 : 1);
   }
 
-  // Crisp vertical glass mullions following the twisting UVs (primary seam per lobe stands out subtly)
+  // Fine dark blue-steel vertical glass mullions following the twisting UVs
   for (let col = 0; col < 16; col++) {
     const isPrimary = col === 0 || col === 8;
-    ctx.fillStyle = isPrimary ? 'rgba(248, 252, 255, 0.95)' : 'rgba(218, 234, 248, 0.78)';
-    ctx.fillRect(col * 32, 0, isPrimary ? 5 : 2, h);
+    ctx.fillStyle = isPrimary ? 'rgba(84, 134, 190, 0.62)' : 'rgba(38, 68, 108, 0.46)';
+    ctx.fillRect(col * 32, 0, isPrimary ? 3 : 1.5, h);
     if (isPrimary) {
-      ctx.fillStyle = 'rgba(25, 52, 82, 0.45)';
-      ctx.fillRect(col * 32 + 5, 0, 3, h);
+      ctx.fillStyle = 'rgba(3, 8, 18, 0.62)';
+      ctx.fillRect(col * 32 + 3, 0, 2, h);
     }
   }
 
@@ -64,17 +64,17 @@ export function createFacadeTextures(maxAnisotropy: number) {
   colorTex.repeat.set(3, 4);
   colorTex.anisotropy = maxAnisotropy;
 
-  // Bump/roughness map for glossy glass panes vs crisp satin aluminium mullions
+  // Roughness map: ultra-gloss mirror blue-black panes vs subtle satin dark mullions
   const roughCanvas = document.createElement('canvas');
   roughCanvas.width = w;
   roughCanvas.height = h;
   const rctx = roughCanvas.getContext('2d')!;
-  rctx.fillStyle = '#141414'; // mirror-gloss glass panes
+  rctx.fillStyle = '#0d0d0d'; // mirror-gloss glass panes
   rctx.fillRect(0, 0, w, h);
-  rctx.fillStyle = '#adadad'; // rougher brushed aluminium mullions
-  for (let row = 0; row < 32; row++) rctx.fillRect(0, row * 16, w, row % 4 === 0 ? 3 : 2);
+  rctx.fillStyle = '#6f6f6f'; // subtle satin dark-anodized seams
+  for (let row = 0; row < 32; row++) rctx.fillRect(0, row * 16, w, row % 4 === 0 ? 2 : 1);
   for (let col = 0; col < 16; col++) {
-    rctx.fillRect(col * 32, 0, col === 0 || col === 8 ? 5 : 2, h);
+    rctx.fillRect(col * 32, 0, col === 0 || col === 8 ? 3 : 1.5, h);
   }
 
   const roughTex = new THREE.CanvasTexture(roughCanvas);
@@ -97,7 +97,7 @@ export function createInnerOfficeTextures(maxAnisotropy: number) {
   dayCanvas.width = w;
   dayCanvas.height = h;
   const dctx = dayCanvas.getContext('2d')!;
-  dctx.fillStyle = '#1d2d3d';
+  dctx.fillStyle = '#0c1626';
   dctx.fillRect(0, 0, w, h);
 
   const nightCanvas = document.createElement('canvas');
@@ -120,8 +120,8 @@ export function createInnerOfficeTextures(maxAnisotropy: number) {
   const ch = h / rows;
 
   for (let r = 0; r < rows; r++) {
-    // Alternating deep gunmetal slate floors for crisp 3D depth behind outer skin
-    dctx.fillStyle = r % 2 === 0 ? '#273a4e' : '#1f3042';
+    // Alternating deep midnight-navy floors behind the blue-black outer skin
+    dctx.fillStyle = r % 2 === 0 ? '#142338' : '#0e192b';
     dctx.fillRect(0, r * ch, w, ch - 2);
 
     const floorLitBias = rand() * 0.24 + 0.06;

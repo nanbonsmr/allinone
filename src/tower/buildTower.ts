@@ -446,13 +446,13 @@ export function buildTower(THREE: typeof ThreeTypes, params: TowerBuildParams): 
   const outerGlassMat =
     params.outerGlassMat ||
     new THREE.MeshPhysicalMaterial({
-      color: 0xaad4ec,
-      metalness: 0.15,
+      color: 0x0d1f36,
+      metalness: 0.42,
       roughness: 0.14,
       transparent: !printable,
-      opacity: printable ? 1.0 : 0.42,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.1,
+      opacity: printable ? 1.0 : 0.68,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
       depthWrite: printable,
       side: THREE.FrontSide,
     });
@@ -472,7 +472,7 @@ export function buildTower(THREE: typeof ThreeTypes, params: TowerBuildParams): 
   const innerCoreMat =
     params.innerCoreMat ||
     new THREE.MeshStandardMaterial({
-      color: 0x3b5870,
+      color: 0x101c2e,
       metalness: 0.45,
       roughness: 0.42,
       transparent: !printable,
