@@ -801,122 +801,28 @@ export function buildTower(THREE: typeof ThreeTypes, params: TowerBuildParams): 
       buildingGroup.add(coreTube);
       registerBendable(coreTube);
 
-      // 8 Sky-Lobby Bands dividing the shaft into 9 zones (with sky gardens inside)
-      const bandOutline = generatePlanOutline(rounding, groove, 16);
-      const gardenMat = new THREE.MeshStandardMaterial({
-        color: 0x2f6f44,
-        roughness: 0.85,
-        metalness: 0.02,
-      });
-      const floorPlateMat = new THREE.MeshStandardMaterial({
-        color: night ? 0xffe0a3 : 0xd8cbb8,
-        emissive: night ? 0xffb347 : 0xffe4b5,
-        emissiveIntensity: night ? 0.16 : 0.04,
-        roughness: 0.6,
-      });
-
+      // Internal structural outrigger bracing trusses at mechanical zones 3 & 6 (tucked cleanly inside pure glass skin)
       const shaftTotalSpan = skinTopY - shaftBottomY;
-      for (let zIdx = 1; zIdx <= 8; zIdx++) {
+      for (const zIdx of [3, 6]) {
         const u = zIdx / 9;
         const yBand = shaftBottomY + u * shaftTotalSpan;
         const taper = computeTaperScale(u, taperPct);
         const twist = computeTwistRad(u, twistDeg);
-        const cosT = Math.cos(twist);
-        const sinT = Math.sin(twist);
-
-        // Single sleek flush satin-titanium ring marking each of the 9 zones
-        const ringPts = bandOutline.map(
-          (p) =>
-            new THREE.Vector3(
-              (p.x * cosT - p.z * sinT) * unitScale * taper * 1.002,
-              yBand,
-              (p.x * sinT + p.z * cosT) * unitScale * taper * 1.002
-            )
-        );
-        const curve = new THREE.CatmullRomCurve3(ringPts, true);
-        const tubeGeo = new THREE.TubeGeometry(curve, 52, H * 0.0014, 6, true);
-        const bandMesh = new THREE.Mesh(tubeGeo, metalTrimMat);
-        bandMesh.renderOrder = 4;
-        if (yBand >= damperBottomY - H * 0.01) {
-          bandMesh.visible = !cutaway;
-          cutawayPanels.push(bandMesh);
-        }
-        buildingGroup.add(bandMesh);
-        skyLobbyBands.push(bandMesh);
-        registerBendable(bandMesh);
-
-        // Tinted horizontal refuge-floor glazing strip recessed behind sky-lobby flange
-        if (yBand < damperBottomY - H * 0.02) {
-          const refugeGeo = new THREE.CylinderGeometry(
-            unitScale * taper * 0.745,
-            unitScale * taper * 0.745,
-            H * 0.0085,
-            24,
-            1,
-            true
-          );
-          const refugeMat = new THREE.MeshStandardMaterial({
-            color: 0x3a4d5c,
-            metalness: 0.75,
-            roughness: 0.28,
-            transparent: true,
-            opacity: 0.72,
-          });
-          const refugeStrip = new THREE.Mesh(refugeGeo, refugeMat);
-          refugeStrip.position.y = yBand + H * 0.002;
-          refugeStrip.renderOrder = 2;
-          buildingGroup.add(refugeStrip);
-          registerBendable(refugeStrip);
-        }
-
-        // Visible diagonal outrigger bracing trusses at mechanical zones 3 & 6 (structural storytelling)
-        if (zIdx === 3 || zIdx === 6) {
-          const rIn = unitScale * taper * 0.34;
-          const rOut = unitScale * taper * 0.62;
-          for (let ti = 0; ti < 6; ti++) {
-            const ang = (ti / 6) * Math.PI * 2 + twist;
-            for (const dirSign of [-1, 1]) {
-              const pA = new THREE.Vector3(Math.cos(ang) * rIn, yBand - H * 0.011, Math.sin(ang) * rIn);
-              const pB = new THREE.Vector3(Math.cos(ang + dirSign * 0.28) * rOut, yBand + H * 0.011, Math.sin(ang + dirSign * 0.28) * rOut);
-              const vec = new THREE.Vector3().subVectors(pB, pA);
-              const strut = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.0014, H * 0.0014, vec.length(), 6), darkSteelMat);
-              strut.position.copy(pA).addScaledVector(vec, 0.5);
-              strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vec.clone().normalize());
-              strut.renderOrder = 2;
-              buildingGroup.add(strut);
-              registerBendable(strut);
-            }
+        const rIn = unitScale * taper * 0.30;
+        const rOut = unitScale * taper * 0.52;
+        for (let ti = 0; ti < 6; ti++) {
+          const ang = (ti / 6) * Math.PI * 2 + twist;
+          for (const dirSign of [-1, 1]) {
+            const pA = new THREE.Vector3(Math.cos(ang) * rIn, yBand - H * 0.011, Math.sin(ang) * rIn);
+            const pB = new THREE.Vector3(Math.cos(ang + dirSign * 0.28) * rOut, yBand + H * 0.011, Math.sin(ang + dirSign * 0.28) * rOut);
+            const vec = new THREE.Vector3().subVectors(pB, pA);
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.0014, H * 0.0014, vec.length(), 6), darkSteelMat);
+            strut.position.copy(pA).addScaledVector(vec, 0.5);
+            strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vec.clone().normalize());
+            strut.renderOrder = 2;
+            buildingGroup.add(strut);
+            registerBendable(strut);
           }
-        }
-
-        // Atrium sky garden planter trees between the two skins
-        if (yBand < damperBottomY - H * 0.02) {
-          for (let t = 0; t < 4; t++) {
-            const ang = twist + (t * Math.PI) / 2 + 0.3;
-            const rPos = unitScale * taper * 0.72;
-            const treeGeo = new THREE.ConeGeometry(H * 0.0045, H * 0.011, 6);
-            const tree = new THREE.Mesh(treeGeo, gardenMat);
-            tree.position.set(Math.cos(ang) * rPos, yBand + H * 0.006, Math.sin(ang) * rPos);
-            buildingGroup.add(tree);
-          }
-          // Recessed twisted office floor plate visible through glass (matches outer triangle twist)
-          const plateGeo = buildLoftedSolid(THREE, {
-            yBottom: yBand - H * 0.0025,
-            yTop: yBand + H * 0.0008,
-            heightSteps: 1,
-            segmentsPerSide: 12,
-            rounding: Math.max(0.25, rounding),
-            groove,
-            twistDeg,
-            taperPct,
-            totalHeight: H,
-            unitScale,
-            radiusMultiplier: 0.78,
-          });
-          const plate = new THREE.Mesh(plateGeo, floorPlateMat);
-          plate.renderOrder = 1;
-          buildingGroup.add(plate);
-          registerBendable(plate);
         }
       }
     }

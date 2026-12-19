@@ -194,9 +194,11 @@ export function buildTowerInteriors(
 
   // Shared high-craft interior PBR materials (roughness contrast >= 0.25 across adjacent parts)
   const slabMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    roughness: 0.72,
-    metalness: 0.12,
+    color: 0xdbeafe,
+    roughness: 0.45,
+    metalness: 0.22,
+    transparent: true,
+    opacity: 0.78,
   });
   const partitionGlassMat = trackFade(
     new THREE.MeshPhysicalMaterial({
@@ -260,31 +262,22 @@ export function buildTowerInteriors(
     0.26
   );
 
-  // === 1. INDIVIDUAL STACKED FLOOR SLABS (skip heights reserved for dedicated furnished/MEP/garden floors) ===
+  // === 1. INDIVIDUAL STACKED FLOOR SLABS (clean frameless glass-tinted slabs tucked neatly inside outer skin) ===
   const reservedFracs = [0.06, 0.19, 0.225, 0.305, 0.45, 0.485, 0.545, 0.618];
-  const addFloorSlab = (yPos: number, rMult = 0.64, withCeilingStrip = false) => {
+  const addFloorSlab = (yPos: number, rMult = 0.55, withCeilingStrip = false) => {
     const fr = radiusAt(yPos, rMult);
-    const floorGeo = new THREE.CylinderGeometry(fr, fr, H * 0.0028, 22);
+    const floorGeo = new THREE.CylinderGeometry(fr, fr, H * 0.0022, 24);
     const floorMesh = new THREE.Mesh(floorGeo, slabMat);
     floorMesh.position.y = yPos;
     floorMesh.renderOrder = 1;
     group.add(floorMesh);
     registerBendable(floorMesh);
 
-    // Subtle dark architectural slab edge rim so stacked stories read sharply
-    const edgeGeo = new THREE.TorusGeometry(fr, H * 0.0008, 4, 24);
-    edgeGeo.rotateX(Math.PI / 2);
-    const edge = new THREE.Mesh(edgeGeo, darkSteelMat);
-    edge.position.y = yPos;
-    edge.renderOrder = 1;
-    group.add(edge);
-    registerBendable(edge);
-
     if (withCeilingStrip) {
-      const stripGeo = new THREE.TorusGeometry(fr * 0.78, H * 0.00075, 5, 20);
+      const stripGeo = new THREE.TorusGeometry(fr * 0.74, H * 0.00065, 5, 22);
       stripGeo.rotateX(Math.PI / 2);
       const strip = new THREE.Mesh(stripGeo, warmCeilingMat);
-      strip.position.y = yPos - H * 0.002;
+      strip.position.y = yPos - H * 0.0018;
       strip.renderOrder = 1;
       detailGroup.add(strip);
       registerBendable(strip);
@@ -297,7 +290,7 @@ export function buildTowerInteriors(
     const fy = podiumH + frac * (damperBottomY - podiumH - H * 0.015);
     const fyFrac = fy / H;
     if (reservedFracs.some((rf) => Math.abs(fyFrac - rf) < 0.02)) continue;
-    addFloorSlab(fy, 0.64, fi % 2 === 0);
+    addFloorSlab(fy, 0.55, fi % 2 === 0);
   }
 
   // === 2. GRAND LOBBY, RECEPTION, TURNSTILES, ESCALATORS & MEZZANINE (0.03 – 0.09 H) ===
@@ -367,17 +360,17 @@ export function buildTowerInteriors(
     inspectSummary: string,
     heightLabel: string
   ) => {
-    const floorR = radiusAt(yBase, 0.62);
+    const floorR = radiusAt(yBase, 0.56);
     const tw = twistAt(yBase);
-    // Dedicated structural floor slab directly under every furnished room so furniture sits 100% flush
-    addFloorSlab(yBase - H * 0.0014, 0.64, false);
+    // Dedicated structural floor slab directly under every furnished room so furniture sits 100% flush inside the glass
+    addFloorSlab(yBase - H * 0.0012, 0.56, false);
     const floorGrp = new THREE.Group();
     floorGrp.name = mode === 'classroom' ? 'ClassroomFloor' : 'GlassOfficeFloor';
 
     const roomCount = 4;
     for (let ri = 0; ri < roomCount; ri++) {
       const ang = tw + (ri / roomCount) * Math.PI * 2 + Math.PI * 0.25;
-      const roomR = floorR * 0.64;
+      const roomR = floorR * 0.58;
       const roomGrp = new THREE.Group();
       roomGrp.position.set(Math.cos(ang) * roomR, yBase, Math.sin(ang) * roomR);
       roomGrp.rotation.y = -ang + Math.PI / 2;
@@ -507,8 +500,8 @@ export function buildTowerInteriors(
   // === 4. MEP MECHANICAL EQUIPMENT ON REFUGE TRUSS FLOORS (Zones 3 & 6) ===
   for (const frac of [0.305, 0.545]) {
     const my = H * frac;
-    addFloorSlab(my - H * 0.0014, 0.64, false);
-    const mr = radiusAt(my, 0.56);
+    addFloorSlab(my - H * 0.0012, 0.56, false);
+    const mr = radiusAt(my, 0.50);
     const tw = twistAt(my);
     const mepGrp = new THREE.Group();
 
@@ -638,8 +631,8 @@ export function buildTowerInteriors(
 
   // === 6. SKY GARDEN LOUNGES (Trees, Benches, Café Kiosk at zone 6 atrium around 0.625 H) ===
   const gardenY = H * 0.618;
-  addFloorSlab(gardenY - H * 0.0014, 0.64, false);
-  const gardenR = radiusAt(gardenY, 0.61);
+  addFloorSlab(gardenY - H * 0.0012, 0.56, false);
+  const gardenR = radiusAt(gardenY, 0.54);
   const gardenGrp = new THREE.Group();
   for (let gi = 0; gi < 4; gi++) {
     const a = twistAt(gardenY) + (gi / 4) * Math.PI * 2 + 0.15;
